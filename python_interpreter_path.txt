@@ -1,0 +1,1 @@
+/Users/airatsungatullin/AI_ML_DS/mlx_env/bin/python

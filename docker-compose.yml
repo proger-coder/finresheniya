@@ -1,0 +1,43 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    ports:
+      - '5672:5672'
+      - '15672:15672'
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  sender:
+    build:
+      context: .
+      args:
+        APP: sender
+    command: node dist/sender/main.js
+    environment:
+      SENDER_PORT: 3000
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+    ports:
+      - '3000:3000'
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  receiver:
+    build:
+      context: .
+      args:
+        APP: receiver
+    command: node dist/receiver/main.js
+    environment:
+      RECEIVER_PORT: 3001
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    ports:
+      - '3001:3001'
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
